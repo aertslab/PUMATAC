@@ -60,28 +60,32 @@ workflow ATAC_PREPROCESS_RAPID {
 
         // import metadata
         data = Channel.from(metadata)
-                      .splitCsv(
-                          header:true,
-                          sep: '\t'
-                          )
-                      .map {
-                          row -> tuple(
-                              row.sample_name + "___" + file(row.fastq_PE1_path)
-                                  .getSimpleName()
-                                  .replaceAll(row.sample_name,""),
-                              row.technology,
-                              file(row.fastq_PE1_path, checkIfExists: true),
-                              row.fastq_barcode_path,
-                              file(row.fastq_PE2_path, checkIfExists: true)
-                              )
-                      }
-                      .branch {
-                        biorad:       it[1] == 'biorad'
-                        hydrop_v0:    it[1] == 'hydrop_v0'
-                        hydrop_v1:    it[1] == 'hydrop_v1'
-                        hydrop_v2:    it[1] == 'hydrop_v2'
-                        standard:     true // capture all other technology types here
-                      }
+            .splitCsv(header: true, sep: '\t')
+            .map { row ->
+                def sample = row.sample_name
+                def pe1 = file(row.fastq_PE1_path, checkIfExists: true)
+                def pe2 = file(row.fastq_PE2_path, checkIfExists: true)
+                if (pe1 == pe2)
+                    error "Sample $sample uses the same FASTQ for both mates"
+
+                def barcode = row.fastq_barcode_path
+                if (row.technology != 'biorad') {
+                    if (!barcode)
+                        error "Missing barcode FASTQ for sample $sample"
+                    barcode = file(barcode, checkIfExists: true)
+                    if (barcode == pe1 || barcode == pe2)
+                        error "Sample $sample uses a mate FASTQ as the barcode read"
+                }
+                def id = sample + "___" + pe1.getSimpleName().replaceAll(sample, "")
+                tuple(id, row.technology, pe1, barcode, pe2)
+            }
+            .branch {
+              biorad:       it[1] == 'biorad'
+              hydrop_v0:    it[1] == 'hydrop_v0'
+              hydrop_v1:    it[1] == 'hydrop_v1'
+              hydrop_v2:    it[1] == 'hydrop_v2'
+              standard:     true // capture all other technology types here
+            }
 
         /* standard data
            barcode correction */
