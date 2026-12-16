@@ -14,8 +14,6 @@ include {
     SIMPLE_PUBLISH as PUBLISH_FASTQS_TRIMLOG_PE1;
     SIMPLE_PUBLISH as PUBLISH_FASTQS_TRIMLOG_PE2;
     SIMPLE_PUBLISH as PUBLISH_FASTQS_TRIMLOG_FASTP;
-    SIMPLE_PUBLISH as PUBLISH_FRAGMENTS;
-    SIMPLE_PUBLISH as PUBLISH_FRAGMENTS_INDEX;
     SIMPLE_PUBLISH as PUBLISH_BAM;
     SIMPLE_PUBLISH as PUBLISH_BAM_INDEX;
     SIMPLE_PUBLISH as PUBLISH_MAPPING_SUMMARY;
@@ -23,7 +21,7 @@ include {
 
 // workflow imports:
 include {
-    BWA_MAPPING_PE;
+    ALIGN_PE;
 } from './../../src/bwamaptools/main.nf'
 include {
     SAMTOOLS__MERGE_BAM;
@@ -151,7 +149,7 @@ workflow mapping {
     main:
 
         // map with bwa mem:
-        aligned_bam = BWA_MAPPING_PE(
+        aligned_bam = ALIGN_PE(
             fastq_dex_trim.map { it -> tuple(it[0].split("___")[0], // [val(unique_sampleId),
                                              *it[0..2] ) // val(sampleId), path(fastq_PE1), path(fastq_PE2)]
                   })
@@ -177,17 +175,13 @@ workflow mapping {
         PUBLISH_BAM_INDEX(bam.map{ it -> tuple(it[0], it[1] + '.bai') }, '.bwa.out.possorted.bam.bai', 'bam')
 
         // publish mapping stats
-        MAPPING_SUMMARY(bam.map( it -> tuple(it[0], it[1], it[1] + '.bai')))
+        MAPPING_SUMMARY(file("${workflow.projectDir}/src/bwamaptools/bin/mapping_summary.sh"), bam.map( it -> tuple(it[0], it[1], it[1] + '.bai')))
         PUBLISH_MAPPING_SUMMARY(MAPPING_SUMMARY.out, '.mapping_stats.tsv', 'reports/mapping_stats')
 
         // generate a fragments file:
         fragments = BAM_TO_FRAGMENTS(bam)
 
         DETECT_BARCODE_MULTIPLETS(fragments)
-
-        // publish fragments output:
-        PUBLISH_FRAGMENTS(fragments.map{ it -> tuple(it[0..1]) }, '.fragments.tsv.gz', 'fragments')
-        PUBLISH_FRAGMENTS_INDEX(fragments.map{ it -> tuple(it[0],it[2]) }, '.fragments.tsv.gz.tbi', 'fragments')
 
     emit:
         bam

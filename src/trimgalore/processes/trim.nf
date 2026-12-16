@@ -7,7 +7,7 @@ toolParams = params.tools.trimgalore
 process TRIMGALORE__TRIM {
 
     container toolParams.container
-    label 'compute_resources__trimgalore__trim'
+    label 'compute_resources__trimgalore__trim_5cpus'
 
     input:
         tuple val(sampleId),

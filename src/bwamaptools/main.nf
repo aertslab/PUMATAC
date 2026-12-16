@@ -51,7 +51,7 @@ workflow get_bwa_index {
 }
 
 
-workflow BWA_MAPPING_PE {
+workflow ALIGN_PE {
 
     take:
         data // a channel of [val(unique_sampleId), val(sampleId), path(fastq_PE1), path(fastq_PE2)]
@@ -67,10 +67,17 @@ workflow BWA_MAPPING_PE {
 
         aligned_bam = BWA_MEM_PE(bwa_inputs)
 
+    emit:
+        aligned_bam
+}
 
-        // publish output:
-
-        MAPPING_SUMMARY(aligned_bam)
+// The non-rapid workflow publishes statistics for each input BAM.
+workflow BWA_MAPPING_PE {
+    take:
+        data
+    main:
+        aligned_bam = ALIGN_PE(data)
+        MAPPING_SUMMARY(file("${workflow.projectDir}/src/bwamaptools/bin/mapping_summary.sh"), aligned_bam)
         PUBLISH_MAPPING_SUMMARY(MAPPING_SUMMARY.out, '.mapping_stats.tsv', 'reports/mapping_stats')
 
     emit:

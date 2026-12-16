@@ -65,22 +65,13 @@ workflow DETECT_BARCODE_MULTIPLETS {
 
     main:
 
-//        barcard_multiplets = BARCARD__DETECT_BARCODE_MULTIPLETS(fragments.map { it -> tuple(it[0], it[1][0], it[1][1]) })
         barcard_multiplets = BARCARD__DETECT_BARCODE_MULTIPLETS(fragments.map { it -> tuple(it[0], it[1]) })
 
-        //GENERATE_REPORT(
-        //    file(workflow.projectDir + params.tools.barcard.barcode_multiplet.report_ipynb),
-        //    barcard_multiplets.map { it -> tuple(it[0], it[3]) },
-        //    "BARCARD__multiplet_report"
-        //) |
-        //REPORT_TO_HTML
-
-        GENERATE_REPORT(
+        report = GENERATE_REPORT(
             file(workflow.projectDir + params.tools.barcard.barcode_multiplet.report_ipynb),
-            barcard_multiplets.map { it -> tuple(it[0], it[1]) },
-            //"BARCARD__otsu_filtering_report"
-        ) |
-        REPORT_TO_HTML
+            barcard_multiplets
+        )
+        REPORT_TO_HTML(report.map { sample, notebook, plot, pairs -> tuple(sample, notebook) })
 
     emit:
         barcard_multiplets
