@@ -4,7 +4,8 @@ scATAC-seq Preprocessing
 
 This pipeline takes fastq files from paired end single cell ATAC-seq, and applies preprocessing steps to align the reads to a reference genome, and produce a bam file and scATAC-seq fragments file.
 
-This workflow is currently available in the ``develop_atac`` branch (use ``nextflow pull vib-singlecell-nf/vsn-pipelines -r develop_atac`` to sync this branch).
+For the rapid workflow on main, follow the `local Docker instructions <../README.rst>`_.
+The older VSN workflow below uses different profiles and output names.
 
 ----
 
