@@ -28,7 +28,8 @@ process BWAMAPTOOLS__BWA_MEM_PE {
         """
         # Drop FASTQ comments before parsing the Illumina lane or SRA run.
         id=\$(zcat ${fastq_PE1} | head -n 1 | awk '{print \$1}' | cut -d: -f1-4 | sed -E 's/^@//; s/^([SED]RR[0-9]+)[.][0-9]+([.][0-9]+)?\$/\\1/')
-        ${toolParams.bwa_version} mem \
+        set -o pipefail
+        ${toolParams.bwa_version} mem ${toolParams.batch_bases ? "-K ${toolParams.batch_bases}" : ""} \
             -t ${task.cpus} \
             -C \
             -R "@RG\\tID:\${id}\\tSM:${unique_sampleId}\\tLB:\${id}"__"${unique_sampleId}\\tPL:ILLUMINA" \
@@ -36,6 +37,6 @@ process BWAMAPTOOLS__BWA_MEM_PE {
             ${fastq_PE1} \
             ${fastq_PE2} \
         | samtools fixmate -u -m -O bam - - \
-        | samtools sort -@ 2 -m 2G -O bam --write-index -T '${sampleId}.bwa.out.fixmate.possorted.TMP' -o '${sampleId}.bwa.out.fixmate.possorted.bam##idx##${sampleId}.bwa.out.fixmate.possorted.bam.bai' -
+        | samtools sort -@ 2 -m ${toolParams.sort_memory ?: '2G'} -O bam --write-index -T '${sampleId}.bwa.out.fixmate.possorted.TMP' -o '${sampleId}.bwa.out.fixmate.possorted.bam##idx##${sampleId}.bwa.out.fixmate.possorted.bam.bai' -
         """
 }
