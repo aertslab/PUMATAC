@@ -1,6 +1,5 @@
 nextflow.enable.dsl=2
 
-binDir = !params.containsKey("test") ? "${workflow.projectDir}/src/bwamaptools/bin/" : ""
 
 toolParams = params.tools.bwamaptools
 
@@ -10,6 +9,7 @@ process BWAMAPTOOLS__MAPPING_SUMMARY {
     label 'compute_resources__default','compute_resources__24hqueue'
 
     input:
+        path(summary_script)
         tuple val(sampleId),
               path(bam),
               path(bai)
@@ -22,7 +22,7 @@ process BWAMAPTOOLS__MAPPING_SUMMARY {
         def sampleParams = params.parseConfig(sampleId, params.global, toolParams)
         processParams = sampleParams.local
         """
-        ${binDir}mapping_summary.sh \
+        bash "${summary_script}" \
             ${sampleId} \
             ${bam} \
         """

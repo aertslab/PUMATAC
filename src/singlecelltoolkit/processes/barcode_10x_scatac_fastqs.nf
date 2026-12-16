@@ -7,7 +7,7 @@ toolParams = params.tools.singlecelltoolkit
 process SCTK__BARCODE_10X_SCATAC_FASTQ {
 
     container toolParams.container
-    label 'compute_resources__sctk__barcode_10x_scatac_fastq_5cpus'
+    label 'compute_resources__barcode_10x_scatac_fastq_5cpus'
 
     input:
         tuple val(sampleId),

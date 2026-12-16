@@ -51,12 +51,13 @@ def resolveParams(Map params, boolean verbose) {
 }
 
 def includeConfig(Map params, String configRelativeFilePath) {
-    def repoFilePath = workflow.scriptFile.getParent()
-    def isMainRepo = repoFilePath.getName() == "PUMATAC"
+    def root = workflow.projectDir
+    // The standalone utilities entry point lives in src/utils.
+    if (root.endsWith('src/utils')) {
+        root = root.parent.parent
+    }
     def config = new ConfigParser().setBinding([params: params])
-    def co = new ConfigObject()
-    def toolBaseDir = isMainRepo ? repoFilePath.toRealPath().toString() : repoFilePath.getParent().getParent().toRealPath().toString()
-    config = config.parse(Paths.get(toolBaseDir, configRelativeFilePath))
+    config = config.parse(root.resolve(configRelativeFilePath))
     updateParams(params, config.params, null)
     return params
 }
