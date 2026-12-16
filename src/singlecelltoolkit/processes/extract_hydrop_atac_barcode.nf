@@ -6,7 +6,7 @@ toolParams = params.tools.singlecelltoolkit
 
 process SCTK__EXTRACT_HYDROP_ATAC_BARCODE {
 
-    container "vibsinglecellnf/singlecelltoolkit:2024-04-09-62429e9"
+    container (toolParams.hydrop_container ?: "vibsinglecellnf/singlecelltoolkit:2024-04-09-62429e9")
     label 'compute_resources__default'
 
     input:
@@ -28,7 +28,7 @@ process SCTK__EXTRACT_HYDROP_ATAC_BARCODE {
         def sampleParams = params.parseConfig(sampleId, params.global, toolParams)
         //processParams = sampleParams.local
         """
-        extract_hydrop_atac_barcode_from_R2_fastq.sh \
+        PATH="\$PATH:/opt/single_cell_toolkit" extract_hydrop_atac_barcode_from_R2_fastq.sh \
             ${fastq_bc} \
             ${sampleId}_hydrop_barcode_R2.fastq.gz \
             ${hydrop_atac_barcode_design} \
