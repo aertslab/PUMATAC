@@ -22,30 +22,23 @@ workflow barcode_correction {
 
     main:
 
-        // gather barcode whitelists from params into a channel:
-        wl = Channel.empty()
-        wl_cnt = 0
-        params.tools.singlecelltoolkit.barcode_correction.whitelist.each { k, v ->
-            if(v != '') {
-                wl = wl.mix( Channel.of(tuple(k, file(v)) ))
-                wl_cnt = wl_cnt + 1
-            }
-        }
-
-        /* TO DO: fix ability to skip barcode correction */
-        if(wl_cnt == 0) {
+        whitelists = params.tools.singlecelltoolkit.barcode_correction.whitelist
+        if (!whitelists.values().any { it }) {
             if(!params.containsKey('quiet')) {
                 println("No whitelist files were found in 'params.tools.singlecelltoolkit.barcode_correction.whitelist'. Skipping barcode correction for standard-type samples.")
             }
             // run barcode demultiplexing on each read+barcode:
             fastq_dex = SCTK__BARCODE_10X_SCATAC_FASTQ(data)
         } else {
-            // join wl to the data channel:
-            data_wl = wl.cross( data.map { it -> tuple(it[1], it[0], it[2], it[3], it[4]) } ) // technology, sampleId, R1, R2, R3
-                        .map { it -> tuple(it[1][1], it[1][0],           // sampleId, technology
-                                           it[1][2], it[1][3], it[1][4], // R1, R2, R3
-                                           it[0][1]                      // whitelist
-                                           ) }
+            data_wl = data.map { sampleId, technology, pe1, barcode, pe2 ->
+                def whitelist = whitelists[technology]
+                if (!whitelist)
+                    error "No barcode whitelist configured for sample $sampleId (technology '$technology')"
+                def path = file(whitelist)
+                if (!path.exists())
+                    error "Missing barcode whitelist for sample $sampleId (technology '$technology'): $path"
+                tuple(sampleId, technology, pe1, barcode, pe2, path)
+            }
 
             // run barcode correction against a whitelist:
             fastq_bc_corrected = SCTK__BARCODE_CORRECTION(data_wl)
