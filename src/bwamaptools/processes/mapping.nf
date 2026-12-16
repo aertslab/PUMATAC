@@ -26,7 +26,8 @@ process BWAMAPTOOLS__BWA_MEM_PE {
         def sampleParams = params.parseConfig(unique_sampleId, params.global, toolParams)
         processParams = sampleParams.local
         """
-        id=\$(zcat ${fastq_PE1} | head -n 1 | cut -f 1-4 -d':' | sed 's/@//')
+        # Drop FASTQ comments before parsing the Illumina lane or SRA run.
+        id=\$(zcat ${fastq_PE1} | head -n 1 | awk '{print \$1}' | cut -d: -f1-4 | sed -E 's/^@//; s/^([SED]RR[0-9]+)[.][0-9]+([.][0-9]+)?\$/\\1/')
         ${toolParams.bwa_version} mem \
             -t ${task.cpus} \
             -C \
